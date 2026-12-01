@@ -1,0 +1,139 @@
+@startuml CineTicketDomainModel
+title Mô hình miền CineTicket
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #334155
+  HeaderBackgroundColor #DBEAFE
+  ArrowColor #475569
+}
+
+class User {
+  id: Long
+  fullName: String
+  email: String
+  phone: String
+  role: CUSTOMER | STAFF | MANAGER | ADMIN
+  accountStatus: ACTIVE | LOCKED
+}
+
+class Cinema {
+  id: Long
+  name: String
+  address: String
+  phone: String
+  status: ACTIVE | INACTIVE
+}
+
+class Room {
+  id: Long
+  name: String
+  roomType: String
+  status: ACTIVE | INACTIVE
+}
+
+class Seat {
+  id: Long
+  rowLabel: String
+  seatNumber: Integer
+  seatType: STANDARD | VIP | DOUBLE
+  active: Boolean
+  --
+  + calculatePrice(basePrice): Money
+}
+
+class Movie {
+  id: Long
+  title: String
+  duration: Integer
+  releaseDate: Date
+  director: String
+  castNames: String
+  status: COMING_SOON | NOW_SHOWING | ENDED
+  --
+  + getShowtimes(date): List<Showtime>
+}
+
+class Genre {
+  id: Long
+  name: String
+  description: String
+}
+
+class Showtime {
+  id: Long
+  startAt: DateTime
+  endAt: DateTime
+  basePrice: Money
+  status: AVAILABLE | FULL | CANCELLED
+  --
+  + isBookable(now): Boolean
+}
+
+class Booking {
+  id: Long
+  customerName: String
+  customerEmail: String
+  customerPhone: String
+  status: PENDING | PAID | CANCELLED | EXPIRED
+  totalAmount: Money
+  holdExpiresAt: DateTime
+  --
+  + calculateTotal(): Money
+  + cancel(): void
+  + expire(): void
+}
+
+class BookingSeat {
+  id: Long
+  unitPrice: Money
+  holdStatus: HELD | RELEASED | SOLD
+  holdExpiresAt: DateTime
+  --
+  + release(): void
+  + markSold(): void
+}
+
+class Payment {
+  id: Long
+  method: String
+  amount: Money
+  status: PENDING | SUCCESS | FAILED
+  transactionRef: String
+  paidAt: DateTime
+  --
+  + markSuccessful(): void
+  + markFailed(): void
+}
+
+class Ticket {
+  id: Long
+  ticketCode: String
+  status: VALID | USED | CANCELLED
+  issuedAt: DateTime
+  usedAt: DateTime
+  --
+  + checkIn(): void
+}
+
+Cinema "1" -- "0..*" Room : contains
+Room "1" -- "0..*" Seat : has
+Room "1" -- "0..*" Showtime : hosts
+Movie "1" -- "0..*" Showtime : scheduled as
+Movie "0..*" -- "0..*" Genre : categorized by
+Showtime "1" -- "0..*" Booking : booked for
+User "0..*" -- "0..1" Booking : customer
+User "0..*" -- "0..1" Booking : soldBy
+Booking "1" -- "1..*" BookingSeat : contains
+Seat "1" -- "0..*" BookingSeat : selected as
+Booking "1" -- "0..*" Payment : paid with
+BookingSeat "1" -- "0..1" Ticket : issues
+
+note bottom
+  Một Booking có thể là đơn tại quầy: user để trống, soldBy là nhân viên bán.
+  Các phương thức trong sơ đồ là hành vi nghiệp vụ của mô hình miền.
+end note
+@enduml

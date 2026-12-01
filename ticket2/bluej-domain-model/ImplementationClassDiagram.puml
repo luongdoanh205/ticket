@@ -1,0 +1,127 @@
+@startuml CineTicketImplementationClasses
+title Sơ đồ lớp backend CineTicket theo mã nguồn
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #334155
+  HeaderBackgroundColor #DBEAFE
+}
+
+abstract class BaseEntity <<MappedSuperclass>> {
+  +id: Long
+  +createdAt: LocalDateTime
+  +updatedAt: LocalDateTime
+  ~touch(): void
+}
+
+class User <<Entity>> {
+  +fullName: String
+  +email: String
+  +passwordHash: String
+  +phone: String
+  +status: AccountStatus = ACTIVE
+  +role: Role = CUSTOMER
+}
+class Cinema <<Entity>> {
+  +name: String
+  +address: String
+  +phone: String
+  +status: RecordStatus = ACTIVE
+}
+class Room <<Entity>> {
+  +name: String
+  +roomType: String
+  +status: RecordStatus = ACTIVE
+}
+class Seat <<Entity>> {
+  +rowLabel: String
+  +seatNumber: Integer
+  +seatType: String
+  +active: boolean
+}
+class Movie <<Entity>> {
+  +title: String
+  +description: String
+  +duration: Integer
+  +releaseDate: LocalDate
+  +posterUrl: String
+  +director: String
+  +castNames: String
+  +status: MovieStatus = COMING_SOON
+}
+class Genre <<Entity>> {
+  +name: String
+  +description: String
+}
+class Showtime <<Entity>> {
+  +startAt: LocalDateTime
+  +endAt: LocalDateTime
+  +basePrice: BigDecimal
+  +status: ShowtimeStatus = AVAILABLE
+}
+class Booking <<Entity>> {
+  +customerName: String
+  +customerEmail: String
+  +customerPhone: String
+  +status: BookingStatus = PENDING
+  +totalAmount: BigDecimal
+  +holdExpiresAt: LocalDateTime
+}
+class BookingSeat <<Entity>> {
+  +unitPrice: BigDecimal
+  +holdStatus: HoldStatus = HELD
+  +holdExpiresAt: LocalDateTime
+}
+class Payment <<Entity>> {
+  +method: String
+  +amount: BigDecimal
+  +status: PaymentStatus = PENDING
+  +transactionRef: String
+  +paidAt: LocalDateTime
+}
+class Ticket <<Entity>> {
+  +ticketCode: String
+  +status: TicketStatus = VALID
+  +issuedAt: LocalDateTime = now()
+  +usedAt: LocalDateTime
+}
+
+BaseEntity <|-- User
+BaseEntity <|-- Cinema
+BaseEntity <|-- Room
+BaseEntity <|-- Seat
+BaseEntity <|-- Movie
+BaseEntity <|-- Genre
+BaseEntity <|-- Showtime
+BaseEntity <|-- Booking
+BaseEntity <|-- BookingSeat
+BaseEntity <|-- Payment
+BaseEntity <|-- Ticket
+
+Cinema "1" -- "0..*" Room : cinema
+Room "1" -- "0..*" Seat : room
+Movie "0..*" -- "0..*" Genre : genres
+Movie "1" -- "0..*" Showtime : movie
+Room "1" -- "0..*" Showtime : room
+User "0..*" -- "0..1" Booking : user
+User "0..*" -- "0..1" Booking : soldBy
+Showtime "1" -- "0..*" Booking : showtime
+Booking "1" -- "1..*" BookingSeat : booking
+Showtime "1" -- "0..*" BookingSeat : showtime
+Seat "1" -- "0..*" BookingSeat : seat
+Booking "1" -- "0..*" Payment : booking
+BookingSeat "1" -- "0..1" Ticket : bookingSeat
+
+note bottom
+  Fields and relationships follow src/main/java/ticket2/entity.
+  All persistent classes inherit id, createdAt, updatedAt from BaseEntity.
+  Entity classes declare no business methods; touch() is inherited from BaseEntity.
+  Enum values: AccountStatus={ACTIVE,LOCKED}; Role={CUSTOMER,STAFF,MANAGER,ADMIN}; RecordStatus={ACTIVE,INACTIVE}; MovieStatus={COMING_SOON,NOW_SHOWING,ENDED}.
+  Enum values: ShowtimeStatus={AVAILABLE,FULL,CANCELLED}; BookingStatus={PENDING,PAID,CANCELLED,EXPIRED}; HoldStatus={HELD,RELEASED,SOLD}; PaymentStatus={PENDING,SUCCESS,FAILED}; TicketStatus={VALID,USED,CANCELLED}.
+  Constraints: user.email and genre.name are unique; room(cinema,name), seat(room,row,number), payment.transactionRef, ticket.ticketCode, and ticket.bookingSeat are unique.
+  booking_seats has a non-unique index on (showtime_id, seat_id).
+end note
+@enduml

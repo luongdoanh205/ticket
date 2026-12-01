@@ -1,0 +1,220 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1560" viewBox="0 0 1700 1560" role="img" aria-labelledby="title desc">
+  <title id="title">Class Diagram theo mã nguồn CineTicket</title>
+  <desc id="desc">Sơ đồ các JPA entity, trường trong mã nguồn và quan hệ triển khai.</desc>
+  <defs>
+    <style>
+      text { font-family: Arial, 'Segoe UI', sans-serif; fill: #172554; }
+      .title { font-size: 30px; font-weight: 700; }
+      .subtitle { font-size: 15px; fill: #475569; }
+      .classbox { fill: #fff; stroke: #334155; stroke-width: 2; rx: 10; }
+      .head { fill: #dbeafe; }
+      .className { font-size: 20px; font-weight: 700; }
+      .field { font-size: 14px; }
+      .method { font-size: 14px; fill: #075985; }
+      .divider { stroke: #94a3b8; stroke-width: 1.2; }
+      .edge { stroke: #475569; stroke-width: 2; fill: none; }
+      .edgeLabel { font-size: 13px; fill: #475569; }
+      .multi { font-size: 14px; font-weight: 700; fill: #0f172a; }
+      .pill { fill: #0f172a; stroke: #f8fafc; stroke-width: 5px; paint-order: stroke; stroke-linejoin: round; }
+      .legend { font-size: 13px; fill: #475569; }
+    </style>
+  </defs>
+  <rect width="100%" height="100%" fill="#f8fafc"/>
+  <text x="850" y="42" text-anchor="middle" class="title">Class Diagram theo mã nguồn CineTicket</text>
+  <text x="850" y="68" text-anchor="middle" class="subtitle">Entity JPA · Trường theo source code · Tất cả entity kế thừa BaseEntity</text>
+
+  <!-- Associations are drawn first so class boxes stay clear. -->
+  <g class="edge">
+    <path d="M370 170 H470"/>
+    <path d="M780 170 H920"/>
+    <path d="M625 240 V410 H1090 V470"/>
+    <path d="M470 585 H370"/>
+    <path d="M780 585 H920"/>
+    <path d="M1090 650 V870"/>
+    <path d="M1090 760 H640 V870"/>
+    <path d="M370 940 H470"/>
+    <path d="M370 1020 H470"/>
+    <path d="M810 1000 H920"/>
+    <path d="M1260 1000 H1320"/>
+    <path d="M640 1070 V1230"/>
+    <path d="M1230 170 H1275 V940 H1260"/>
+  </g>
+
+  <!-- Relationship labels and multiplicities. -->
+  <g class="edgeLabel">
+    <text x="420" y="151" text-anchor="middle">contains</text>
+    <text x="850" y="151" text-anchor="middle">has</text>
+    <text x="640" y="360" transform="rotate(-90 640 360)" text-anchor="middle">hosts</text>
+    <text x="420" y="610" text-anchor="middle">genres</text>
+    <text x="850" y="566" text-anchor="middle">showtimes</text>
+    <text x="655" y="780">bookings</text>
+    <text x="1110" y="808">showtime</text>
+    <text x="420" y="924" text-anchor="middle">customer</text>
+    <text x="420" y="1004" text-anchor="middle">sold by</text>
+    <text x="865" y="982" text-anchor="middle">bookingSeats</text>
+    <text x="1290" y="970" text-anchor="middle">ticket</text>
+    <text x="655" y="1160">payments</text>
+    <text x="1320" y="300" text-anchor="middle">bookingSeats</text>
+  </g>
+  <g class="multi">
+    <text x="385" y="165" class="pill">1</text><text x="439" y="165" class="pill">0..*</text>
+    <text x="795" y="165" class="pill">1</text><text x="875" y="165" class="pill">0..*</text>
+    <text x="631" y="296" class="pill">1</text><text x="1090" y="457" class="pill">0..*</text>
+    <text x="460" y="580" text-anchor="end" class="pill">0..*</text><text x="380" y="580" class="pill">0..*</text>
+    <text x="795" y="580" class="pill">1</text><text x="895" y="580" class="pill">0..*</text>
+    <text x="1096" y="670" class="pill">1</text><text x="646" y="858" class="pill">0..*</text><text x="1090" y="858" class="pill">0..*</text>
+    <text x="374" y="935" class="pill">0..*</text><text x="436" y="935" class="pill">0..1</text>
+    <text x="374" y="1015" class="pill">0..*</text><text x="436" y="1015" class="pill">0..1</text>
+    <text x="824" y="995" class="pill">1</text><text x="886" y="995" class="pill">1..*</text>
+    <text x="1270" y="995" class="pill">1</text><text x="1300" y="995" class="pill">0..1</text>
+    <text x="646" y="1092" class="pill">1</text><text x="646" y="1218" class="pill">0..*</text>
+    <text x="1235" y="188" class="pill">1</text><text x="1265" y="936" class="pill">0..*</text>
+  </g>
+
+  <!-- Domain classes -->
+  <g>
+    <rect x="60" y="80" width="310" height="180" class="classbox"/>
+    <path d="M60 90 Q60 80 70 80 H360 Q370 80 370 90 V122 H60 Z" class="head"/>
+    <text x="215" y="108" text-anchor="middle" class="className">Cinema</text>
+    <path d="M60 122 H370" class="divider"/>
+    <text x="76" y="148" class="field">name: String</text>
+    <text x="76" y="170" class="field">address: String</text>
+    <text x="76" y="192" class="field">phone: String</text>
+    <text x="76" y="214" class="field">status: RecordStatus = ACTIVE</text>
+    <text x="76" y="236" class="field">{ACTIVE, INACTIVE}</text>
+  </g>
+  <g>
+    <rect x="470" y="80" width="310" height="160" class="classbox"/>
+    <path d="M470 90 Q470 80 480 80 H770 Q780 80 780 90 V122 H470 Z" class="head"/>
+    <text x="625" y="108" text-anchor="middle" class="className">Room</text>
+    <path d="M470 122 H780" class="divider"/>
+    <text x="486" y="148" class="field">name: String {unique with cinema}</text>
+    <text x="486" y="170" class="field">roomType: String</text>
+    <text x="486" y="192" class="field">status: RecordStatus = ACTIVE</text>
+    <text x="486" y="214" class="field">{ACTIVE, INACTIVE}</text>
+  </g>
+  <g>
+    <rect x="920" y="80" width="310" height="170" class="classbox"/>
+    <path d="M920 90 Q920 80 930 80 H1220 Q1230 80 1230 90 V122 H920 Z" class="head"/>
+    <text x="1075" y="108" text-anchor="middle" class="className">Seat</text>
+    <path d="M920 122 H1230" class="divider"/>
+    <text x="936" y="148" class="field">rowLabel: String</text>
+    <text x="936" y="170" class="field">seatNumber: Integer</text>
+    <text x="936" y="192" class="field">seatType: String</text>
+    <text x="936" y="214" class="field">active: boolean = true</text>
+    <text x="936" y="236" class="legend">unique: room + row + number</text>
+  </g>
+
+  <g transform="translate(410 0)">
+    <rect x="60" y="470" width="310" height="260" class="classbox"/>
+    <path d="M60 480 Q60 470 70 470 H360 Q370 470 370 480 V512 H60 Z" class="head"/>
+    <text x="215" y="498" text-anchor="middle" class="className">Movie</text>
+    <path d="M60 512 H370" class="divider"/>
+    <text x="76" y="538" class="field">title: String</text>
+    <text x="76" y="560" class="field">description: String</text>
+    <text x="76" y="582" class="field">duration: Integer</text>
+    <text x="76" y="604" class="field">releaseDate: LocalDate</text>
+    <text x="76" y="626" class="field">posterUrl: String</text>
+    <text x="76" y="648" class="field">director: String</text>
+    <text x="76" y="670" class="field">castNames: String</text>
+    <text x="76" y="692" class="field">status: MovieStatus = COMING_SOON</text>
+    <text x="76" y="714" class="field">{COMING_SOON, NOW_SHOWING, ENDED}</text>
+  </g>
+  <g transform="translate(450 0)">
+    <rect x="470" y="470" width="340" height="180" class="classbox"/>
+    <path d="M470 480 Q470 470 480 470 H800 Q810 470 810 480 V512 H470 Z" class="head"/>
+    <text x="640" y="498" text-anchor="middle" class="className">Showtime</text>
+    <path d="M470 512 H810" class="divider"/>
+    <text x="486" y="538" class="field">startAt: LocalDateTime</text>
+    <text x="486" y="560" class="field">endAt: LocalDateTime</text>
+    <text x="486" y="582" class="field">basePrice: BigDecimal</text>
+    <text x="486" y="604" class="field">status: ShowtimeStatus = AVAILABLE</text>
+    <text x="486" y="626" class="field">{AVAILABLE, FULL, CANCELLED}</text>
+  </g>
+  <g transform="translate(-860 0)">
+    <rect x="920" y="470" width="310" height="130" class="classbox"/>
+    <path d="M920 480 Q920 470 930 470 H1220 Q1230 470 1230 480 V512 H920 Z" class="head"/>
+    <text x="1075" y="498" text-anchor="middle" class="className">Genre</text>
+    <path d="M920 512 H1230" class="divider"/>
+    <text x="936" y="538" class="field">name: String {unique}</text>
+    <text x="936" y="560" class="field">description: String</text>
+  </g>
+
+  <g>
+    <rect x="60" y="870" width="310" height="260" class="classbox"/>
+    <path d="M60 880 Q60 870 70 870 H360 Q370 870 370 880 V912 H60 Z" class="head"/>
+    <text x="215" y="898" text-anchor="middle" class="className">User</text>
+    <path d="M60 912 H370" class="divider"/>
+    <text x="76" y="938" class="field">fullName: String</text>
+    <text x="76" y="960" class="field">email: String {unique}</text>
+    <text x="76" y="982" class="field">passwordHash: String</text>
+    <text x="76" y="1004" class="field">phone: String</text>
+    <text x="76" y="1026" class="field">status: AccountStatus = ACTIVE</text>
+    <text x="76" y="1048" class="field">{ACTIVE, LOCKED}</text>
+    <text x="76" y="1070" class="field">role: Role = CUSTOMER</text>
+    <text x="76" y="1092" class="field">{CUSTOMER, STAFF, MANAGER, ADMIN}</text>
+  </g>
+  <g>
+    <rect x="470" y="870" width="340" height="200" class="classbox"/>
+    <path d="M470 880 Q470 870 480 870 H800 Q810 870 810 880 V912 H470 Z" class="head"/>
+    <text x="640" y="898" text-anchor="middle" class="className">Booking</text>
+    <path d="M470 912 H810" class="divider"/>
+    <text x="486" y="938" class="field">customerName: String</text>
+    <text x="486" y="960" class="field">customerEmail, customerPhone: String</text>
+    <text x="486" y="982" class="field">status: BookingStatus = PENDING</text>
+    <text x="486" y="1004" class="field">{PENDING, PAID, CANCELLED, EXPIRED}</text>
+    <text x="486" y="1026" class="field">totalAmount: BigDecimal</text>
+    <text x="486" y="1048" class="field">holdExpiresAt: LocalDateTime</text>
+  </g>
+  <g>
+    <rect x="920" y="870" width="340" height="160" class="classbox"/>
+    <path d="M920 880 Q920 870 930 870 H1250 Q1260 870 1260 880 V912 H920 Z" class="head"/>
+    <text x="1090" y="898" text-anchor="middle" class="className">BookingSeat</text>
+    <path d="M920 912 H1260" class="divider"/>
+    <text x="936" y="938" class="field">unitPrice: BigDecimal</text>
+    <text x="936" y="960" class="field">holdStatus: HoldStatus = HELD</text>
+    <text x="936" y="982" class="field">{HELD, RELEASED, SOLD}</text>
+    <text x="936" y="1004" class="field">holdExpiresAt: LocalDateTime</text>
+  </g>
+  <g>
+    <rect x="1320" y="870" width="300" height="180" class="classbox"/>
+    <path d="M1320 880 Q1320 870 1330 870 H1610 Q1620 870 1620 880 V912 H1320 Z" class="head"/>
+    <text x="1470" y="898" text-anchor="middle" class="className">Ticket</text>
+    <path d="M1320 912 H1620" class="divider"/>
+    <text x="1336" y="938" class="field">ticketCode: String {unique}</text>
+    <text x="1336" y="960" class="field">status: TicketStatus = VALID</text>
+    <text x="1336" y="982" class="field">{VALID, USED, CANCELLED}</text>
+    <text x="1336" y="1004" class="field">issuedAt: LocalDateTime = now()</text>
+    <text x="1336" y="1026" class="field">usedAt: LocalDateTime</text>
+  </g>
+  <g>
+    <rect x="470" y="1230" width="340" height="200" class="classbox"/>
+    <path d="M470 1240 Q470 1230 480 1230 H800 Q810 1230 810 1240 V1272 H470 Z" class="head"/>
+    <text x="640" y="1258" text-anchor="middle" class="className">Payment</text>
+    <path d="M470 1272 H810" class="divider"/>
+    <text x="486" y="1298" class="field">method: String</text>
+    <text x="486" y="1320" class="field">amount: BigDecimal</text>
+    <text x="486" y="1342" class="field">status: PaymentStatus = PENDING</text>
+    <text x="486" y="1364" class="field">{PENDING, SUCCESS, FAILED}</text>
+    <text x="486" y="1386" class="field">transactionRef: String {unique}</text>
+    <text x="486" y="1408" class="field">paidAt: LocalDateTime</text>
+  </g>
+
+  <g>
+    <rect x="1320" y="470" width="300" height="180" class="classbox"/>
+    <path d="M1320 480 Q1320 470 1330 470 H1610 Q1620 470 1620 480 V530 H1320 Z" class="head"/>
+    <text x="1470" y="495" text-anchor="middle" class="className">BaseEntity</text>
+    <text x="1470" y="518" text-anchor="middle" class="subtitle">&lt;&lt;MappedSuperclass&gt;&gt;</text>
+    <path d="M1320 530 H1620" class="divider"/>
+    <text x="1336" y="556" class="field">id: Long</text>
+    <text x="1336" y="578" class="field">createdAt: LocalDateTime</text>
+    <text x="1336" y="600" class="field">updatedAt: LocalDateTime</text>
+    <path d="M1320 614 H1620" class="divider"/>
+    <text x="1336" y="639" class="method">touch(): void</text>
+  </g>
+
+  <text x="60" y="1480" class="legend">0..* = không hoặc nhiều · 0..1 = không hoặc một. Các trường id, createdAt, updatedAt được kế thừa từ BaseEntity.</text>
+  <text x="60" y="1502" class="legend">Sơ đồ tập trung vào package entity; enum được ghi kèm giá trị trong thuộc tính để dễ đọc.</text>
+  <text x="60" y="1524" class="legend">Unique: User.email, Genre.name, Room(cinema,name), Seat(room,rowLabel,seatNumber), Ticket.ticketCode và Ticket.bookingSeat.</text>
+  <text x="60" y="1546" class="legend">Payment.transactionRef có unique index; BookingSeat có index không unique trên (showtime_id, seat_id).</text>
+</svg>

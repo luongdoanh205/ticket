@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Đặc tả phương thức backend CineTicket</title>
+<style>
+@page { size: A4; margin: 1.7cm 1.8cm 1.8cm 1.8cm; }
+body { font-family: Cambria, Georgia, serif; font-size: 10.5pt; line-height: 1.13; color: #172033; }
+h1 { font-family: Cambria, Georgia, serif; font-size: 18pt; color: #123b66; margin: 0 0 9pt; }
+h2 { font-size: 12pt; color: #174a7e; margin: 8pt 0 3pt; }
+p { margin: 0 0 5pt; text-align: justify; }
+.meta { color: #536579; font-size: 9.5pt; margin-bottom: 8pt; }
+.method { margin: 0 0 5pt; }
+.name { font-weight: bold; color: #123b66; }
+.page { page-break-after: always; }
+.last { page-break-after: auto; }
+ul { margin: 2pt 0 5pt 17pt; padding: 0; }
+li { margin: 0 0 3pt; }
+table { width: 100%; border-collapse: collapse; margin: 4pt 0 7pt; }
+th, td { border: 1px solid #aab8c8; padding: 4pt; vertical-align: top; }
+th { background: #e8f0fa; text-align: left; }
+</style>
+</head>
+<body>
+
+<section class="page">
+<h1>ĐẶC TẢ PHƯƠNG THỨC BACKEND CINETICKET</h1>
+<p class="meta">Trang 1/8 · Tra cứu phim, rạp, phòng, ghế và suất chiếu</p>
+<p>Tài liệu mô tả hợp đồng và xử lý của các phương thức backend hiện có trong mã nguồn CineTicket. Phần này tập trung vào controller, service, cấu hình bảo mật và repository; tên phương thức và quy tắc dưới đây được đối chiếu với Java source. Các lớp entity trong sơ đồ miền không có phương thức nghiệp vụ riêng, ngoại trừ <span class="name">BaseEntity.touch()</span>; vì vậy tài liệu không gán thêm hành vi cho entity.</p>
+<h2>CatalogController</h2>
+<p class="method"><span class="name">movies(q, status, genreId, page, size): PageResult&lt;Movie&gt;</span> nhận từ khóa tiêu đề, trạng thái phim, thể loại và phân trang. Truy vấn tiêu đề không phân biệt hoa thường; nếu có status thì dùng truy vấn kết hợp title và status. Bộ lọc genreId được áp dụng trên danh sách kết quả. Kết quả cuối đi qua <span class="name">PageResult.of</span>; page âm được đưa về 0, size được giới hạn trong 1–100. Phương thức chỉ đọc dữ liệu.</p>
+<p class="method"><span class="name">movie(id): Movie</span> tải phim kèm thể loại qua <span class="name">findWithGenresById</span>. Không tìm thấy thì trả lỗi 404 với mã <b>MOVIE_NOT_FOUND</b>.</p>
+<p class="method"><span class="name">genres(): List&lt;Genre&gt;</span> và <span class="name">cinemas(): List&lt;Cinema&gt;</span> trả toàn bộ thể loại hoặc rạp. <span class="name">rooms(id): List&lt;Room&gt;</span> trả các phòng thuộc rạp có id tương ứng; phương thức hiện không kiểm tra trước sự tồn tại của rạp.</p>
+<p class="method"><span class="name">seats(id, showtimeId): List&lt;Map&gt;</span> đọc ghế trong phòng theo thứ tự hàng và số ghế. Nếu có showtimeId, phương thức xác nhận suất chiếu tồn tại và thuộc đúng phòng; sai phòng trả 400 <b>SHOWTIME_ROOM_MISMATCH</b>. Ghế SOLD hoặc HELD chưa hết hạn được đánh dấu bận; ghế inactive được trả trạng thái INACTIVE, còn ghế khác AVAILABLE. Ghế RELEASED và lượt giữ đã hết hạn không được tính là bận.</p>
+<p class="method"><span class="name">showtimes(movieId, cinemaId, date): List&lt;Map&gt;</span> tạo khoảng thời gian từ đầu ngày đến đầu ngày kế tiếp, chọn truy vấn theo các bộ lọc movie/cinema được cung cấp, đồng thời loại suất CANCELLED. Mỗi kết quả được chuyển qua <span class="name">showtimeView</span>: phương thức này đếm ghế active và ghế SOLD/HELD còn hạn; nếu toàn bộ ghế active đã bận thì trạng thái phản hồi là FULL, nếu không dùng trạng thái của suất chiếu.</p>
+</section>
+
+<section class="page">
+<h1>2. XÁC THỰC, TÀI KHOẢN VÀ PHÂN QUYỀN</h1>
+<p class="meta">Trang 2/8 · AuthController, AccountController, TokenService, SecurityConfig</p>
+<h2>Đăng ký và đăng nhập</h2>
+<p class="method"><span class="name">AuthController.register(RegisterRequest): ResponseEntity</span> chuẩn hóa email bằng trim và chữ thường, kiểm tra email đã tồn tại rồi mã hóa mật khẩu. Tài khoản mới có role CUSTOMER và status ACTIVE. Thành công trả HTTP 201 cùng id, họ tên, email và role; email trùng trả 409 <b>EMAIL_EXISTS</b>. DTO kiểm tra tên, email và mật khẩu không rỗng; mật khẩu tối thiểu 8 ký tự.</p>
+<p class="method"><span class="name">AuthController.login(LoginRequest): Map</span> chuẩn hóa email, tìm user và yêu cầu tài khoản ACTIVE cùng mật khẩu BCrypt khớp hash. Nếu không thỏa, trả 401 <b>INVALID_CREDENTIALS</b>. Thành công trả accessToken, kiểu Bearer, thời hạn 3600 giây và thông tin user đã lược bỏ passwordHash.</p>
+<h2>Thông tin cá nhân</h2>
+<p class="method"><span class="name">profile(Authentication)</span> lấy user hiện tại và trả thông tin qua <span class="name">view(User)</span>; phone null được biểu diễn bằng chuỗi rỗng. <span class="name">current(Authentication)</span> tra user theo email trong authentication và trả 401 nếu không tìm thấy.</p>
+<p class="method"><span class="name">update(ProfileRequest, Authentication)</span> cập nhật fullName và phone trong giao dịch rồi lưu user. Email, role và trạng thái không bị phương thức này thay đổi.</p>
+<p class="method"><span class="name">changePassword(PasswordRequest, Authentication)</span> so mật khẩu cũ với passwordHash. Sai mật khẩu trả 400 <b>INVALID_CURRENT_PASSWORD</b>; đúng thì mã hóa mật khẩu mới, lưu user và trả <b>{status: updated}</b>. DTO yêu cầu mật khẩu mới dài tối thiểu 8 ký tự.</p>
+<h2>Token và bộ lọc bảo mật</h2>
+<p class="method"><span class="name">TokenService.issue(User)</span> tạo JWT ký HMAC-SHA256 gồm subject=email, role và exp sau một giờ. Secret ngắn hơn 32 ký tự làm cấu hình khởi động thất bại. <span class="name">validate(token)</span> kiểm tra ba phần token, chữ ký bằng so sánh constant-time, các claim bắt buộc và thời hạn; token sai/hết hạn trả Optional rỗng.</p>
+<p class="method"><span class="name">TokenFilter.doFilterInternal(...)</span> đọc header Authorization Bearer, xác thực token, tải lại user từ DB và chỉ tạo authentication khi tài khoản còn ACTIVE. Role lấy từ user hiện tại. Bộ lọc luôn chuyển tiếp request; endpoint được bảo vệ sẽ xử lý trạng thái chưa xác thực.</p>
+<p class="method"><span class="name">SecurityConfig.filterChain(...)</span> cấu hình session stateless, tắt CSRF, bật CORS, chèn TokenFilter và giới hạn quyền theo nhóm endpoint. <span class="name">passwordEncoder()</span> cung cấp BCrypt; <span class="name">objectMapper()</span> cung cấp Jackson mapper; <span class="name">corsConfigurationSource()</span> cho phép các phương thức HTTP được khai báo và cache preflight 3600 giây.</p>
+</section>
+
+<section class="page">
+<h1>3. TẠO ĐƠN VÀ GIỮ GHẾ</h1>
+<p class="meta">Trang 3/8 · BookingController, BookingRepository, BookingSeatRepository</p>
+<p>Nhóm phương thức này tạo giao dịch đặt ghế trực tuyến, đọc lịch sử của người dùng và giải phóng ghế khi đơn bị hủy hoặc hết hạn. Các thao tác cập nhật dùng transaction; thao tác giữ ghế khóa suất chiếu để giảm nguy cơ hai request cùng chiếm một ghế.</p>
+<p class="method"><span class="name">BookingController.hold(HoldRequest, Authentication)</span> lấy user và khóa Showtime theo id. Suất chiếu phải chưa bị hủy, chưa bắt đầu và có endAt sau startAt; nếu không trả 409 <b>SHOWTIME_NOT_BOOKABLE</b>. Danh sách ghế phải không rỗng theo DTO và không có id trùng. Tất cả ghế phải tồn tại, active và cùng phòng với suất chiếu; nếu sai trả 400 <b>INVALID_SEAT</b>.</p>
+<p>Phương thức đọc các BookingSeat của suất chiếu. Ghế đã SOLD hoặc đang HELD đến thời điểm hiện tại không thể chọn; nếu có, trả 409 với mã <b>SEAT_UNAVAILABLE</b> kèm danh sách id bận. RELEASED hoặc HELD hết hạn có thể được giữ lại. Tổng tiền được tính bằng <span class="name">SeatPricing.price</span> cho từng ghế. Hệ thống tạo Booking PENDING, đặt holdExpiresAt bằng hiện tại cộng 10 phút và tạo một BookingSeat mỗi ghế. Thành công trả HTTP 201 với id, status, totalAmount, thời điểm hết hạn và seatIds.</p>
+<p class="method"><span class="name">mine(Authentication)</span> trả các booking của user hiện tại theo thứ tự createdAt giảm dần; <span class="name">detail(id, Authentication)</span> chỉ đọc booking thuộc user đó. Phương thức helper <span class="name">own</span> dùng truy vấn theo cả bookingId và userId, không để lộ đơn của tài khoản khác.</p>
+<p class="method"><span class="name">view(Booking)</span> dựng phản hồi gồm trạng thái/tổng tiền/thời hạn, phim, suất, rạp/phòng, từng ghế với giá và holdStatus, cùng các Payment. Phương thức trả các hàng Payment bằng truy vấn theo bookingId thay vì tải toàn bộ payment.</p>
+<p class="method"><span class="name">cancel(id, Authentication)</span> khóa booking thuộc user hiện tại. Chỉ đơn PENDING được hủy; trạng thái khác trả 409 <b>BOOKING_NOT_CANCELLABLE</b>. Khi hợp lệ, booking chuyển CANCELLED và mọi BookingSeat chuyển RELEASED.</p>
+<h2>Truy vấn và tự hết hạn</h2>
+<p><span class="name">BookingRepository.lockByIdAndUserId</span> khóa bi quan đúng đơn và chủ sở hữu; <span class="name">findByUserIdOrderByCreatedAtDesc</span> phục vụ lịch sử; <span class="name">findByStatusAndHoldExpiresAtBefore</span> tìm đơn quá hạn. <span class="name">BookingExpiryJob.expireHolds()</span> chạy sau 10 giây khởi động rồi mỗi 30 giây. Với mỗi đơn PENDING hết hạn, nó đặt EXPIRED, giải phóng ghế và lưu cả đơn lẫn dòng ghế.</p>
+</section>
+
+<section class="page">
+<h1>4. THANH TOÁN, VÉ VÀ CHECK-IN</h1>
+<p class="meta">Trang 4/8 · PaymentController, TicketController, AdminSalesController</p>
+<h2>Thanh toán đơn trực tuyến</h2>
+<p class="method"><span class="name">PaymentController.pay(bookingId, PayRequest, Authentication)</span> tìm booking bằng id và chủ sở hữu dưới khóa bi quan. Transaction reference được kiểm tra trước: nếu đã dùng trên chính booking, phương thức trả lại kết quả cũ (idempotent); nếu thuộc booking khác, trả 409 <b>TRANSACTION_REF_CONFLICT</b>. Đơn đã PAID và có Payment SUCCESS trả 409 <b>BOOKING_ALREADY_PAID</b>.</p>
+<p>Đơn phải PENDING và holdExpiresAt còn ở tương lai. Nếu không, phương thức chuyển đơn sang EXPIRED, giải phóng toàn bộ BookingSeat, lưu các thay đổi và trả 409 <b>BOOKING_EXPIRED</b>. Amount từ request phải bằng totalAmount; lệch tiền trả 409 <b>PAYMENT_AMOUNT_MISMATCH</b>. Phương thức tạo Payment theo method, amount, transactionRef. Nếu success=false, Payment mang trạng thái FAILED, còn booking và ghế vẫn được giữ đến khi bị hủy hoặc hết hạn.</p>
+<p>Khi success=true, Payment được đánh dấu SUCCESS với paidAt hiện tại, Booking chuyển PAID, mỗi BookingSeat chuyển SOLD và sinh một Ticket có ticketCode ngẫu nhiên. Transaction đảm bảo các bản ghi liên quan được cập nhật cùng nhau. Phản hồi gồm paymentId, paymentStatus và bookingStatus.</p>
+<h2>Tra cứu vé và quản trị check-in</h2>
+<p class="method"><span class="name">TicketController.mine(Authentication)</span> tìm vé gắn với booking của user hiện tại. <span class="name">view(Ticket)</span> trả ticketCode, status, issuedAt/usedAt, bookingId, phim, rạp, phòng, giờ chiếu, hàng/số ghế và giá.</p>
+<p class="method"><span class="name">AdminSalesController.validate(code)</span> tìm vé theo mã; không có vé trả 404 <b>TICKET_NOT_FOUND</b>. Kết quả <b>valid</b> chỉ true nếu ticket VALID và booking PAID. Phương thức chỉ tra cứu, không đổi trạng thái; phản hồi có thông tin khách, suất, ghế, giá và mốc phát hành/check-in.</p>
+<p class="method"><span class="name">use(code)</span> thực hiện check-in trong transaction. Vé phải VALID, booking phải PAID và suất chiếu chưa kết thúc; nếu không trả 409 <b>TICKET_NOT_VALID</b>. Nếu hợp lệ, ticket chuyển USED, usedAt nhận thời điểm hiện tại và bản ghi được lưu.</p>
+<p><span class="name">PaymentRepository</span> hỗ trợ tìm transactionRef, kiểm tra Payment SUCCESS theo booking và tải payment theo booking. <span class="name">TicketRepository</span> hỗ trợ truy vấn vé theo user, mã vé và đếm vé theo trạng thái booking/ticket để báo cáo.</p>
+</section>
+
+<section class="page">
+<h1>5. BÁN VÉ TẠI QUẦY VÀ TÍNH GIÁ</h1>
+<p class="meta">Trang 5/8 · CounterSaleController, SeatPricing</p>
+<p class="method"><span class="name">CounterSaleController.sell(CounterSaleRequest, Authentication)</span> tiếp nhận giao dịch tại quầy trong một transaction. Nhân viên được tải từ authentication; chỉ ADMIN, MANAGER hoặc STAFF được tiếp tục. Phương thức chấp nhận CASH hoặc CARD sau khi chuẩn hóa chữ hoa. Danh sách ghế không được trùng; showtime được khóa bi quan và phải chưa hủy, chưa bắt đầu, có khoảng giờ hợp lệ.</p>
+<p>Tất cả ghế phải tồn tại, active và thuộc đúng phòng của suất chiếu. Ghế SOLD hoặc đang HELD bị từ chối; mã lỗi lần lượt gồm <b>DUPLICATE_SEAT</b>, <b>INVALID_COUNTER_PAYMENT_METHOD</b>, <b>DUPLICATE_SEAT</b>, <b>SHOWTIME_NOT_BOOKABLE</b>, <b>INVALID_SEAT</b> hoặc <b>SEAT_UNAVAILABLE</b> theo điều kiện. Request giới hạn tối đa tám ghế, yêu cầu tên khách và phương thức thanh toán.</p>
+<p>Giao dịch quầy tạo Booking PAID với user=null, soldBy là nhân viên, thông tin khách lấy từ request và totalAmount tính theo từng ghế. Mỗi ghế tạo BookingSeat trạng thái SOLD và một Ticket. Payment được tạo SUCCESS, paidAt hiện tại, transactionRef có tiền tố <b>counter-</b>. Phản hồi HTTP 201 gồm bookingId, khách, suất, tổng tiền, cách thanh toán, nhân viên bán và danh sách vé đã phát hành.</p>
+<p class="method"><span class="name">blankToNull(value)</span> là helper chuẩn hóa thông tin tùy chọn: null hoặc chuỗi trắng trở thành null, chuỗi khác được trim. Helper áp dụng cho email và điện thoại khách tại quầy; tên khách được trim riêng trước khi lưu.</p>
+<h2>SeatPricing.price</h2>
+<p class="method"><span class="name">SeatPricing.price(Showtime, Seat): BigDecimal</span> tính giá đơn vị từ basePrice của suất chiếu và seatType. VIP nhân hệ số 1,20; DOUBLE nhân hệ số 1,80; loại khác, kể cả null, dùng giá cơ bản. Phương thức dùng BigDecimal để tránh sai số số thực và được gọi trong cả luồng đặt online lẫn bán tại quầy. Tổng tiền đơn là tổng giá từng ghế, không phải giá suất nhân một số lượng đồng nhất.</p>
+<h2>Khác biệt với luồng đặt online</h2>
+<p>Giao dịch quầy được ghi nhận PAID và phát hành vé ngay trong một lần xử lý; đơn không gắn tài khoản khách mà lưu nhân viên ở soldBy. Luồng online bắt đầu ở PENDING, giữ ghế tối đa 10 phút rồi chờ PaymentController xác nhận thành công. Hai luồng cùng áp dụng kiểm tra phòng, trạng thái suất, ghế active, ghế đang giữ/đã bán và công thức SeatPricing.</p>
+</section>
+
+<section class="page">
+<h1>6. QUẢN LÝ PHIM, THỂ LOẠI VÀ CẤU HÌNH RẠP</h1>
+<p class="meta">Trang 6/8 · AdminMovieController, AdminCinemaController</p>
+<h2>Phim và thể loại</h2>
+<p class="method"><span class="name">createMovie(MovieInput)</span> tạo Movie mới, chuyển dữ liệu qua helper <span class="name">copy</span>, lưu trong transaction và trả HTTP 201. <span class="name">updateMovie(id, MovieInput)</span> tìm phim, trả 404 <b>MOVIE_NOT_FOUND</b> nếu thiếu, sao chép trường hợp lệ rồi lưu. DTO yêu cầu title và duration hợp lệ.</p>
+<p><span class="name">copy(MovieInput, Movie)</span> chép title, description, duration, releaseDate, posterUrl, director, castNames; status chỉ thay đổi nếu request có giá trị. Nếu genreIds khác null, helper xóa liên kết thể loại hiện tại rồi tải từng Genre theo id để gắn mới. Genre không tồn tại trả 404 <b>GENRE_NOT_FOUND</b>. genreIds null giữ liên kết cũ; danh sách rỗng xóa hết liên kết.</p>
+<p class="method"><span class="name">hideMovie(id)</span> không xóa cứng Movie; nó đặt status ENDED, lưu lại và trả 204. <span class="name">createGenre(GenreInput)</span> tạo Genre từ name/description và trả 201. <span class="name">updateGenre(id, GenreInput)</span> thay hai trường, trả 404 <b>GENRE_NOT_FOUND</b> nếu thiếu. <span class="name">deleteGenre(id)</span> xóa bản ghi Genre và trả 204; lỗi ràng buộc dữ liệu được ApiErrors chuyển thành 409.</p>
+<h2>Rạp, phòng và ghế</h2>
+<p class="method"><span class="name">createCinema/updateCinema</span> tạo hoặc tải Cinema theo id; helper <span class="name">copy(CinemaInput, Cinema)</span> chép name, address, phone và chỉ đổi status khi input.status khác null. Update thiếu rạp trả <b>CINEMA_NOT_FOUND</b>.</p>
+<p class="method"><span class="name">createRoom/updateRoom</span> tạo hoặc cập nhật Room. <span class="name">copy(RoomInput, Room)</span> trước hết tải rạp từ cinemaId, sau đó chép name, roomType và status tùy chọn. Rạp/phòng thiếu trả <b>CINEMA_NOT_FOUND</b>/<b>ROOM_NOT_FOUND</b>.</p>
+<p class="method"><span class="name">createSeat/updateSeat</span> tạo hoặc cập nhật Seat; <span class="name">copy(SeatInput, Seat)</span> tải Room theo roomId, chép rowLabel, seatNumber, seatType. active được gán true nếu request bỏ trống; nếu có thì dùng giá trị được gửi. Phòng/ghế thiếu trả <b>ROOM_NOT_FOUND</b>/<b>SEAT_NOT_FOUND</b>. Các endpoint thêm mới trả HTTP 201; update trả entity đã lưu.</p>
+<p>Những phương thức quản trị này dùng các DTO riêng và validation ở request boundary. Quy tắc trùng tên trong cùng rạp, trùng vị trí ghế hoặc tên thể loại được cơ sở dữ liệu bảo vệ; lỗi DataIntegrityViolationException được chuẩn hóa về phản hồi 409.</p>
+</section>
+
+<section class="page">
+<h1>7. QUẢN LÝ SUẤT CHIẾU, TÀI KHOẢN VÀ BÁO CÁO</h1>
+<p class="meta">Trang 7/8 · AdminShowtimeController, AdminUsersController, AdminDashboardController</p>
+<h2>Suất chiếu</h2>
+<p class="method"><span class="name">create(ShowtimeInput)</span> tạo Showtime, kiểm tra và chép dữ liệu, lưu rồi trả HTTP 201 qua <span class="name">view</span>. <span class="name">update(id, input)</span> tải suất hiện tại, trả <b>SHOWTIME_NOT_FOUND</b> nếu thiếu, áp dụng cùng kiểm tra và lưu.</p>
+<p><span class="name">copy(ShowtimeInput, Showtime)</span> yêu cầu endAt sau startAt và startAt trong tương lai; sai trả 400 <b>INVALID_SHOWTIME_TIME</b>. Nó tải Room/Movie, kiểm tra lịch trùng trong cùng phòng với mọi suất chưa CANCELLED; khoảng thời gian trùng trả 409 <b>SHOWTIME_OVERLAP</b>. Nếu suất đã có BookingSeat history, không cho đổi phòng, giờ bắt đầu/kết thúc hoặc phim và trả <b>SHOWTIME_HAS_BOOKING_HISTORY</b>. Giá cơ bản/status không nằm trong điều kiện khóa lịch sử. Room/Movie thiếu trả 404 tương ứng.</p>
+<p><span class="name">cancel(id)</span> đặt Showtime thành CANCELLED. Trong cùng transaction, mọi Booking PENDING của suất chuyển CANCELLED và các BookingSeat chuyển RELEASED; các đơn đã PAID không bị sửa. Phương thức trả 204. <span class="name">view(Showtime)</span> đóng gói phim, rạp, phòng, thời gian, giá và status cho phản hồi quản trị.</p>
+<h2>Người dùng quản trị</h2>
+<p class="method"><span class="name">AdminUsersController.list()</span> tải toàn bộ user và trả id, fullName, email, phone, status, role; phone null thành chuỗi rỗng. <span class="name">update(id, UserAdminInput)</span> trả 404 <b>USER_NOT_FOUND</b> nếu thiếu, chỉ cập nhật status/role khác null, lưu và trả id/status/role. DTO không cập nhật email, mật khẩu hoặc thông tin cá nhân.</p>
+<h2>Dashboard</h2>
+<p class="method"><span class="name">AdminDashboardController.report(from, to)</span> nhận ngày ISO. Phương thức lọc các Payment SUCCESS có paidAt trong hai đầu ngày được chọn, cộng amount thành revenue. paidTickets là tổng vé thuộc Booking PAID có trạng thái VALID hoặc USED. bookingsByStatus chứa số lượng PENDING, PAID, CANCELLED và EXPIRED. Kết quả trả thêm from/to. Việc lọc doanh thu hiện thực hiện trên danh sách payments tải từ repository.</p>
+<p>Quyền truy cập được áp ở SecurityConfig: nhóm quản trị rạp, suất, doanh thu dành cho ADMIN/MANAGER; quản lý user chỉ ADMIN; check-in và bán tại quầy cho ADMIN/MANAGER/STAFF.</p>
+</section>
+
+<section class="page last">
+<h1>8. SERVICE, REPOSITORY VÀ XỬ LÝ DÙNG CHUNG</h1>
+<p class="meta">Trang 8/8 · Các phương thức còn lại và hợp đồng truy vấn</p>
+<h2>Khởi tạo và tiện ích</h2>
+<p class="method"><span class="name">AdminAccountInitializer.run(args)</span> mở rộng cột users.role thành VARCHAR(16) để hỗ trợ STAFF/MANAGER. Nếu ADMIN_EMAIL hoặc ADMIN_PASSWORD rỗng, hay password bắt đầu CHANGE_ME, bootstrap bỏ qua. Nếu được cấu hình, email được chuẩn hóa; tài khoản chưa có được tạo với mật khẩu đã hash, trạng thái ACTIVE và role ADMIN. Nếu tài khoản có sẵn chỉ đổi role khi cần; mật khẩu không bị đặt lại mỗi lần khởi động.</p>
+<p><span class="name">PageResult.of(values, page, size)</span> chuẩn hóa page/size, cắt nội dung theo offset và giới hạn, đồng thời giữ totalElements là số phần tử trước phân trang. <span class="name">ApiErrors.status</span> ánh xạ ResponseStatusException thành status HTTP cùng ApiError; <span class="name">conflict</span> đổi lỗi integrity thành 409 CONFLICT; <span class="name">invalid</span> đổi lỗi validation thành 400 VALIDATION_ERROR. Ba phương thức đều gắn timestamp hiện tại.</p>
+<h2>Repository methods theo truy vấn</h2>
+<p><span class="name">UserRepository.findByEmail</span> tra tài khoản. <span class="name">MovieRepository.findByTitleContainingIgnoreCase</span> và phiên bản có status tìm phim; <span class="name">findWithGenresById</span> tải phim cùng genres. <span class="name">RoomRepository.findByCinemaId</span> và <span class="name">SeatRepository.findByRoomIdOrderByRowLabelAscSeatNumberAsc</span> lấy sơ đồ rạp theo thứ tự ổn định. <span class="name">GenreRepository.existsByNameIgnoreCase</span> kiểm tra tên thể loại.</p>
+<p><span class="name">ShowtimeRepository.lockById</span> khóa bi quan suất chiếu; bốn truy vấn <span class="name">findBy…AndStartAtBetweenAndStatusNot</span> lọc theo movie/cinema, ngày và trạng thái không bị loại. <span class="name">BookingRepository</span> có các truy vấn lịch sử, quyền sở hữu, khóa đơn, hết hạn và đếm theo status. <span class="name">BookingSeatRepository</span> tìm ghế theo showtime/booking, kiểm tra có lịch sử và kiểm tra held còn hạn.</p>
+<p><span class="name">PaymentRepository</span> tra transactionRef, payment theo booking và kiểm tra trạng thái. <span class="name">TicketRepository</span> tra vé theo user/mã và đếm vé theo trạng thái đơn/vé. CinemaRepository cùng các interface repository kế thừa JpaRepository cho CRUD chuẩn.</p>
+<h2>Phạm vi và cách đọc</h2>
+<p>Đặc tả này trình bày các phương thức backend đang được khai báo; không biến các thao tác controller thành phương thức entity. Entity trong sơ đồ <i>ImplementationClassDiagram.svg</i> chỉ kế thừa <span class="name">BaseEntity.touch()</span>. Các helper private được mô tả khi chúng ảnh hưởng trực tiếp tới hợp đồng endpoint. Phản hồi lỗi và mã lỗi là những giá trị được ném trong code hoặc ánh xạ bởi ApiErrors.</p>
+</section>
+
+</body>
+</html>
